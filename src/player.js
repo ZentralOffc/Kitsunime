@@ -42,7 +42,15 @@ export async function playEpisode(det, ep) {
   bd.append(row, qr, sh, list); v.append(box, bd); window.scrollTo(0, 0);
   const saved = LS.get("kn_hist", {})[det.id], resume = saved && saved.ep.id === ep.id && unfinished(saved) ? saved.pos : 0;
   let opts = [], idx = 0, last = 0;
-  const fail = () => { box.querySelectorAll("video,iframe").forEach(x => x.remove()); box.appendChild(Object.assign(stateBox("nine", "Video tidak bisa diputar di sini. Coba kualitas atau server lain."), { className: "state pvl" })); };
+  const errs = [];
+  const fail = () => {
+    box.querySelectorAll("video,iframe").forEach(x => x.remove());
+    const sb = stateBox("nine", "Video tidak bisa diputar di sini. Coba kualitas atau server lain."); sb.className = "state pvl"; box.appendChild(sb);
+    const old = bd.querySelector(".dbg"); if (old) old.remove();
+    const d = el("details", "dbg"), s = el("summary", "", "Info teknis (kirim ke pembuat)");
+    d.append(s, el("pre", "", errs.join("\n") || "Tidak ada sumber video"));
+    bd.insertBefore(d, bd.children[2] || null);
+  };
   function use(i, at) {
     idx = i; const s = opts[i].src; stopPlayer(); box.querySelectorAll(".pvl").forEach(x => x.remove());
     [...qr.children].forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
@@ -51,14 +59,15 @@ export async function playEpisode(det, ep) {
     vd.addEventListener("loadedmetadata", () => { const p = at != null ? at : resume; if (p > 5 && p < vd.duration - 20) vd.currentTime = p; });
     vd.addEventListener("timeupdate", () => { if (Date.now() - last > 5000 && vd.duration) { last = Date.now(); saveProgress(det, ep, vd.currentTime, vd.duration); } });
     vd.addEventListener("ended", () => { if (vd.duration) saveProgress(det, ep, vd.duration, vd.duration); const n = det.episodes[det.episodes.indexOf(ep) - 1]; if (n) playEpisode(det, n); });
-    vd.addEventListener("error", () => { if (idx + 1 < opts.length) use(idx + 1, vd.currentTime); else fail(); });
+    vd.addEventListener("error", () => { const c = vd.error ? vd.error.code : "?"; errs.push((opts[idx] ? opts[idx].lab : "?") + " | " + s.kind + " | kode " + c + " | " + s.url.slice(0, 160)); if (idx + 1 < opts.length) use(idx + 1, vd.currentTime); else fail(); });
     box.prepend(vd); if (s.kind === "hls" && !vd.canPlayType("application/vnd.apple.mpegurl")) loadHls(vd, s.url); else vd.src = s.url;
   }
   try {
     const j = await api("/anime/episode", { id: ep.id }), srcs = extractSources(j);
     if (!srcs.length) { fail(); return; }
-    const direct = srcs.filter(s => s.kind !== "embed"), seen = new Set();
-    (direct.length ? direct : srcs).forEach((s, n) => { const lab = direct.length ? (s.q || s.name || "Auto") : (s.name || "Server " + (n + 1)); if (seen.has(lab)) return; seen.add(lab); opts.push({ lab, src: s }); });
+    const direct = srcs.filter(s => s.kind !== "embed"), embeds = srcs.filter(s => s.kind === "embed"), seen = new Set();
+    direct.forEach(s => { const lab = s.q || s.name || "Auto"; if (seen.has(lab)) return; seen.add(lab); opts.push({ lab, src: s }); });
+    embeds.forEach((s, n) => { const lab = (s.name || "Server") + " " + (n + 1); opts.push({ lab, src: s }); });
     opts.forEach((o, i) => { const b = el("button", "", o.lab); b.onclick = () => { const cv = box.querySelector("video"); use(i, cv ? cv.currentTime : null); }; qr.appendChild(b); });
     qr.hidden = opts.length < 2; use(0);
   } catch (e) { fail(); }
