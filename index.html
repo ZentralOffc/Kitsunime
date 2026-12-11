@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060304">
+<title>Kitsunime</title>
+<link rel="icon" id="fav" href="/img/logo.webp" type="image/webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="top" id="top"><img data-img="logo" alt="" width="34" height="34"><h1>Kitsu<b>nime</b></h1>
+<button class="ico" data-go="cari" aria-label="Cari"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></header>
+
+<main>
+<section id="v-home">
+  <div class="hero"><div class="track" id="track"></div><div class="dots" id="dots"></div></div>
+  <div class="pad"><div class="sum" id="sum"></div><div id="secs"></div></div>
+</section>
+<section id="v-jadwal" class="pad pt" hidden><h2 class="vh">Jadwal Rilis</h2><div class="days" id="days"></div><div class="list" id="jl"></div><div id="js"></div></section>
+<section id="v-movie" class="pad pt" hidden><h2 class="vh">Movie</h2><div class="grid" id="mg"></div><div id="ms"></div><button class="btn more" id="mm" hidden>Muat lebih banyak</button></section>
+<section id="v-cari" class="pad pt" hidden><form class="search" id="sf" role="search"><input id="q" type="search" placeholder="Cari anime…" aria-label="Cari anime" autocomplete="off"></form>
+  <div class="grid" id="cg"></div><div id="cs"></div><button class="btn more" id="cm" hidden>Muat lebih banyak</button></section>
+<section id="v-list" class="pad pt" hidden><button class="back" id="lb"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Kembali</button><h2 class="vh" id="lt"></h2>
+  <div class="grid" id="lg"></div><div id="ls"></div><button class="btn more" id="lm" hidden>Muat lebih banyak</button></section>
+<section id="v-detail" hidden></section><section id="v-play" hidden></section><section id="v-profil" class="pad pt" hidden></section>
+<footer>Kitsunime · data dari Omnify API</footer>
+</main>
+
+<nav class="dock" aria-label="Navigasi utama">
+<div class="pill">
+<button data-go="home" aria-current="page"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Home</button>
+<button data-go="jadwal"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Jadwal</button>
+<button data-go="movie"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14M16 5v14M3 10h5M16 10h5M3 14h5M16 14h5"/></svg>Movie</button>
+<button data-go="profil"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Profil</button>
+</div>
+<button class="round" data-go="cari" aria-label="Cari"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+</nav>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
