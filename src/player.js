@@ -63,7 +63,13 @@ export async function playEpisode(det, ep) {
     vd.addEventListener("ended", () => { if (vd.duration) saveProgress(det, ep, vd.duration, vd.duration); const n = det.episodes[det.episodes.indexOf(ep) - 1]; if (n) playEpisode(det, n); });
     vd.addEventListener("error", () => {
       const c = vd.error ? vd.error.code : "?", e = { t: (opts[idx] ? opts[idx].lab : "?") + " | " + s.kind + " | kode " + c + " | " + u.slice(0, 110) }; errs.push(e);
-      if (errs.length === 1) fetch(u, { headers: { Range: "bytes=0-1" } }).then(r => { e.t += "\n-> HTTP " + r.status + " " + (r.headers.get("content-type") || ""); }).catch(x => { e.t += "\n-> tidak terbaca (" + x.message + ")"; }).then(refreshDbg);
+      if (errs.length === 1) fetch(u, { headers: { Range: "bytes=0-1" } }).then(async r => {
+        const ct = r.headers.get("content-type") || ""; e.t += "\n-> HTTP " + r.status + " " + ct;
+        if (/json|text/i.test(ct)) {
+          const body = await r.text(); e.t += "\n-> isi: " + body.slice(0, 400);
+          try { const more = extractSources(JSON.parse(body)).filter(x => x.url !== s.url && x.url !== u); if (more.length) { more.forEach(x => opts.push({ lab: "Resolved " + (x.q || x.kind), src: x })); use(opts.length - more.length); } } catch (_) {}
+        }
+      }).catch(x => { e.t += "\n-> tidak terbaca (" + x.message + ")"; }).then(refreshDbg);
       if (idx + 1 < opts.length) use(idx + 1, vd.currentTime); else fail();
     });
     box.prepend(vd); if (s.kind === "hls" && !vd.canPlayType("application/vnd.apple.mpegurl")) loadHls(vd, u); else vd.src = u;
