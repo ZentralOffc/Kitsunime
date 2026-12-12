@@ -1,4 +1,4 @@
-import { $ } from "./config.js";
+import { $, API } from "./config.js";
 import { api, el, num, stateBox } from "./util.js";
 import { ICON_BACK, LS, isSaved, saveProgress, toggleSave, unfinished } from "./store.js";
 import { epRow } from "./detail.js";
@@ -42,25 +42,31 @@ export async function playEpisode(det, ep) {
   bd.append(row, qr, sh, list); v.append(box, bd); window.scrollTo(0, 0);
   const saved = LS.get("kn_hist", {})[det.id], resume = saved && saved.ep.id === ep.id && unfinished(saved) ? saved.pos : 0;
   let opts = [], idx = 0, last = 0;
-  const errs = [];
+  const errs = []; let dbgPre = null;
+  const refreshDbg = () => { if (dbgPre) dbgPre.textContent = errs.map(e => e.t).join("\n\n") || "Tidak ada sumber video"; };
+  const viaWorker = u => u.indexOf("https://anime.omnifylabs.sbs/proxy/stream/") === 0 ? API + u.slice("https://anime.omnifylabs.sbs".length) : u;
   const fail = () => {
     box.querySelectorAll("video,iframe").forEach(x => x.remove());
     const sb = stateBox("nine", "Video tidak bisa diputar di sini. Coba kualitas atau server lain."); sb.className = "state pvl"; box.appendChild(sb);
     const old = bd.querySelector(".dbg"); if (old) old.remove();
     const d = el("details", "dbg"), s = el("summary", "", "Info teknis (kirim ke pembuat)");
-    d.append(s, el("pre", "", errs.join("\n") || "Tidak ada sumber video"));
+    dbgPre = el("pre"); d.append(s, dbgPre); refreshDbg();
     bd.insertBefore(d, bd.children[2] || null);
   };
   function use(i, at) {
-    idx = i; const s = opts[i].src; stopPlayer(); box.querySelectorAll(".pvl").forEach(x => x.remove());
+    idx = i; const s = opts[i].src, u = viaWorker(s.url); stopPlayer(); box.querySelectorAll(".pvl").forEach(x => x.remove());
     [...qr.children].forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
     if (s.kind === "embed") { const f = el("iframe"); f.src = s.url; f.allowFullscreen = true; f.allow = "autoplay; fullscreen; picture-in-picture"; f.referrerPolicy = "no-referrer"; box.prepend(f); return; }
     const vd = el("video"); vd.controls = true; vd.playsInline = true; vd.autoplay = true; vd.preload = "metadata";
     vd.addEventListener("loadedmetadata", () => { const p = at != null ? at : resume; if (p > 5 && p < vd.duration - 20) vd.currentTime = p; });
     vd.addEventListener("timeupdate", () => { if (Date.now() - last > 5000 && vd.duration) { last = Date.now(); saveProgress(det, ep, vd.currentTime, vd.duration); } });
     vd.addEventListener("ended", () => { if (vd.duration) saveProgress(det, ep, vd.duration, vd.duration); const n = det.episodes[det.episodes.indexOf(ep) - 1]; if (n) playEpisode(det, n); });
-    vd.addEventListener("error", () => { const c = vd.error ? vd.error.code : "?"; errs.push((opts[idx] ? opts[idx].lab : "?") + " | " + s.kind + " | kode " + c + " | " + s.url.slice(0, 160)); if (idx + 1 < opts.length) use(idx + 1, vd.currentTime); else fail(); });
-    box.prepend(vd); if (s.kind === "hls" && !vd.canPlayType("application/vnd.apple.mpegurl")) loadHls(vd, s.url); else vd.src = s.url;
+    vd.addEventListener("error", () => {
+      const c = vd.error ? vd.error.code : "?", e = { t: (opts[idx] ? opts[idx].lab : "?") + " | " + s.kind + " | kode " + c + " | " + u.slice(0, 110) }; errs.push(e);
+      if (errs.length === 1) fetch(u, { headers: { Range: "bytes=0-1" } }).then(r => { e.t += "\n-> HTTP " + r.status + " " + (r.headers.get("content-type") || ""); }).catch(x => { e.t += "\n-> tidak terbaca (" + x.message + ")"; }).then(refreshDbg);
+      if (idx + 1 < opts.length) use(idx + 1, vd.currentTime); else fail();
+    });
+    box.prepend(vd); if (s.kind === "hls" && !vd.canPlayType("application/vnd.apple.mpegurl")) loadHls(vd, u); else vd.src = u;
   }
   try {
     const j = await api("/anime/episode", { id: ep.id }), srcs = extractSources(j);
