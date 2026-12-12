@@ -14,7 +14,8 @@ src/config.js       alamat Worker, daftar gambar, konstanta
 src/util.js         helper DOM, kartu poster, panggilan API
 src/store.js        simpanan lokal (tersimpan & riwayat)
 src/detail.js       halaman detail anime
-src/player.js       pemutar episode
+src/player.js       pemutar episode (sumber video, kualitas)
+src/controls.js     kontrol di atas video (ketuk 2x, kecepatan, layar penuh)
 src/profile.js      halaman profil
 src/lists.js        daftar berhalaman (Movie, Cari, Lihat semua)
 src/home.js         banner dan bagian beranda

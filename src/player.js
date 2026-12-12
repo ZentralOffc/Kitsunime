@@ -2,6 +2,7 @@ import { $, API } from "./config.js";
 import { api, el, num, stateBox } from "./util.js";
 import { ICON_BACK, LS, isSaved, saveProgress, toggleSave, unfinished } from "./store.js";
 import { epRow } from "./detail.js";
+import { makeControls } from "./controls.js";
 import { back, cur, open } from "./app.js";
 
 /* pemutar */
@@ -24,7 +25,7 @@ export function loadHls(v, url) {
   if (window.Hls) return run();
   const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"; s.onload = run; s.onerror = () => v.dispatchEvent(new Event("error")); document.head.appendChild(s);
 }
-export function stopPlayer() { const b = $("#pvbox"); if (!b) return; b.querySelectorAll("video").forEach(v => { v.pause(); if (v._hls) v._hls.destroy(); v.removeAttribute("src"); v.load(); }); b.querySelectorAll("iframe").forEach(f => f.remove()); }
+export function stopPlayer() { const b = $("#pvbox"); if (!b) return; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} b.querySelectorAll("video").forEach(v => { v.pause(); if (v._hls) v._hls.destroy(); v.removeAttribute("src"); v.load(); }); b.querySelectorAll("iframe").forEach(f => f.remove()); }
 export async function playEpisode(det, ep) {
   if (cur !== "play") open("play"); else stopPlayer();
   const v = $("#v-play"); v.replaceChildren();
@@ -37,34 +38,30 @@ export async function playEpisode(det, ep) {
   const dt = el("button", "btn g sm", "Detail ›"); dt.onclick = back;
   tt.append(el("h2", "ptt", "Episode " + ep.num + " · " + det.title), el("div", "muted", [det.type, det.season, "Sub Indo"].filter(Boolean).join(" · ") + (det.rating ? "  ★ " + det.rating : "")));
   row.append(tt, sv, dt); const qr = el("div", "seg"); qr.hidden = true;
-  const tools = el("div", "ptools"); let speed = +LS.get("kn_speed", 1) || 1;
-  const vid = () => box.querySelector("video");
-  const skip = n => { const v = vid(); if (v) v.currentTime = Math.max(0, Math.min((v.duration || 1e9) - 1, v.currentTime + n)); };
-  const tb = (txt, label, fn) => { const b = el("button", "", txt); b.setAttribute("aria-label", label); b.onclick = fn; tools.appendChild(b); return b; };
-  tb("−10 dtk", "Mundur 10 detik", () => skip(-10)); tb("+10 dtk", "Maju 10 detik", () => skip(10)); tb("+85 dtk", "Lewati intro 85 detik", () => skip(85));
-  const spd = tb(speed + "x", "Kecepatan putar", () => { const L = [1, 1.25, 1.5, 2, 0.75]; speed = L[(L.indexOf(speed) + 1) % L.length]; spd.textContent = speed + "x"; LS.set("kn_speed", speed); const v = vid(); if (v) v.playbackRate = speed; });
+  const ctl = makeControls(box, { title: "EP " + ep.num + " · " + det.title });
   const sh = el("div", "sh"), sl = el("div"); sl.append(el("h3", "", "Daftar Episode"), el("p", "", det.episodes.length + " episode · Sub Indo")); sh.appendChild(sl);
   const list = el("div", "list"); det.episodes.forEach((e, i) => list.appendChild(epRow(det, e, i === 0, e.id === ep.id)));
-  bd.append(row, tools, qr, sh, list); v.append(box, bd); window.scrollTo(0, 0);
+  bd.append(row, qr, sh, list); v.append(box, bd); window.scrollTo(0, 0);
   const saved = LS.get("kn_hist", {})[det.id], resume = saved && saved.ep.id === ep.id && unfinished(saved) ? saved.pos : 0;
   let opts = [], idx = 0, last = 0;
   const errs = []; let dbgPre = null;
   const refreshDbg = () => { if (dbgPre) dbgPre.textContent = errs.map(e => e.t).join("\n\n") || "Tidak ada sumber video"; };
   const viaWorker = u => u.indexOf("https://anime.omnifylabs.sbs/proxy/stream/") === 0 ? API + u.slice("https://anime.omnifylabs.sbs".length) : u;
   const fail = () => {
+    ctl.off();
     box.querySelectorAll("video,iframe").forEach(x => x.remove());
     const sb = stateBox("nine", "Video tidak bisa diputar di sini. Coba kualitas atau server lain."); sb.className = "state pvl"; box.appendChild(sb);
     const old = bd.querySelector(".dbg"); if (old) old.remove();
     const d = el("details", "dbg"), s = el("summary", "", "Info teknis (kirim ke pembuat)");
     dbgPre = el("pre"); d.append(s, dbgPre); refreshDbg();
-    bd.insertBefore(d, bd.children[2] || null);
+    bd.insertBefore(d, bd.children[1] || null);
   };
   function use(i, at) {
     idx = i; const s = opts[i].src, u = viaWorker(s.url); stopPlayer(); box.querySelectorAll(".pvl").forEach(x => x.remove());
     [...qr.children].forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
-    if (s.kind === "embed") { const f = el("iframe"); f.src = s.url; f.allowFullscreen = true; f.allow = "autoplay; fullscreen; picture-in-picture"; f.referrerPolicy = "no-referrer"; box.prepend(f); return; }
-    const vd = el("video"); vd.controls = true; vd.playsInline = true; vd.autoplay = true; vd.preload = "metadata"; vd.defaultPlaybackRate = speed; vd.playbackRate = speed;
-    vd.addEventListener("loadedmetadata", () => { vd.playbackRate = speed; const p = at != null ? at : resume; if (p > 5 && p < vd.duration - 20) vd.currentTime = p; });
+    if (s.kind === "embed") { ctl.off(); const f = el("iframe"); f.src = s.url; f.allowFullscreen = true; f.allow = "autoplay; fullscreen; picture-in-picture"; f.referrerPolicy = "no-referrer"; box.prepend(f); return; }
+    const vd = el("video"); vd.controls = false; vd.playsInline = true; vd.autoplay = true; vd.preload = "metadata"; vd.defaultPlaybackRate = ctl.speed(); vd.playbackRate = ctl.speed();
+    vd.addEventListener("loadedmetadata", () => { vd.playbackRate = ctl.speed(); const p = at != null ? at : resume; if (p > 5 && p < vd.duration - 20) vd.currentTime = p; });
     vd.addEventListener("timeupdate", () => { if (Date.now() - last > 5000 && vd.duration) { last = Date.now(); saveProgress(det, ep, vd.currentTime, vd.duration); } });
     vd.addEventListener("ended", () => { if (vd.duration) saveProgress(det, ep, vd.duration, vd.duration); const n = det.episodes[det.episodes.indexOf(ep) - 1]; if (n) playEpisode(det, n); });
     vd.addEventListener("error", () => {
@@ -78,7 +75,7 @@ export async function playEpisode(det, ep) {
       }).catch(x => { e.t += "\n-> tidak terbaca (" + x.message + ")"; }).then(refreshDbg);
       if (idx + 1 < opts.length) use(idx + 1, vd.currentTime); else fail();
     });
-    box.prepend(vd); if (s.kind === "hls" && !vd.canPlayType("application/vnd.apple.mpegurl")) loadHls(vd, u); else vd.src = u;
+    box.prepend(vd); ctl.bind(vd); if (s.kind === "hls" && !vd.canPlayType("application/vnd.apple.mpegurl")) loadHls(vd, u); else vd.src = u;
   }
   try {
     const j = await api("/anime/episode", { id: ep.id }), srcs = extractSources(j);
