@@ -19,5 +19,5 @@ export function Pager(g, s, m) {
   m.onclick = () => run(false);
   return { start(path, params) { req = { path, params: params || {} }; run(true); }, clear() { req = null; g.replaceChildren(); s.replaceChildren(); m.hidden = true; } };
 }
-export const movie = Pager($("#mg"), $("#ms"), $("#mm")), cari = Pager($("#cg"), $("#cs"), $("#cm")), lst = Pager($("#lg"), $("#ls"), $("#lm"));
+export const cari = Pager($("#cg"), $("#cs"), $("#cm")), lst = Pager($("#lg"), $("#ls"), $("#lm"));
 $("#sf").onsubmit = e => { e.preventDefault(); const q = $("#q").value.trim(); q ? cari.start("/anime/search", { q }) : cari.clear(); };

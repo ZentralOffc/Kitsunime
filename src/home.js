@@ -54,7 +54,7 @@ export async function loadHome() {
   const b1 = el("div"); b1.append(el("small", "", hs ? "Lanjut · Eps " + hs.ep.num : "Mulai · Eps 1"), el("b", "", t1 ? t1.title : "Mulai menonton"));
   if (hs) { const bar = el("div", "bar"), pi = el("i"); pi.style.width = Math.min(100, hs.pos / hs.dur * 100) + "%"; bar.appendChild(pi); b1.append(bar, el("span", "", "Sisa " + Math.max(1, Math.round((hs.dur - hs.pos) / 60)) + " mnt")); } else b1.appendChild(el("span", "", "Ketuk untuk mulai"));
   s1.append(thumb(t1 && t1.poster), b1); if (t1) s1.onclick = () => hs ? openDetail(hs.item, { epId: hs.ep.id }) : openDetail(t1);
-  const b2 = el("div"); b2.append(el("small", "", TODAY[1] + (n ? " · " + n + " tayang" : "")), el("b", "", "Jadwal Hari Ini"), el("span", "", t2 ? t2.title : "Lihat jadwal lengkap ›"));
+  const b2 = el("div"); b2.append(el("small", "", n ? n + " tayang" : "Hari ini"), el("b", "", "Jadwal " + TODAY[1]), el("span", "", t2 ? t2.title : "Lihat jadwal lengkap ›"));
   s2.append(thumb(t2 && t2.poster), b2); s2.onclick = () => go("jadwal"); sum.append(s1, s2);
   if (pop.length) secs.appendChild(section("Trending Minggu Ini", "Paling banyak ditonton · 7 hari terakhir", pop, (it, r) => it.forEach((a, i) => r.appendChild(ticket(a, i + 1))), ["/anime/popular", { period: "weekly" }]));
   if (lat.length) secs.appendChild(section("Episode Terbaru", "Rilis terbaru hari ini · Sub Indo", lat.slice(0, 12), (it, r) => { for (let i = 0; i < it.length; i += 2) { const c = el("div", "col"); c.appendChild(strip(it[i])); if (it[i + 1]) c.appendChild(strip(it[i + 1])); r.appendChild(c); } }, ["/anime/latest"]));

@@ -30,3 +30,5 @@ export function stateBox(kind, msg, retry) {
   if (retry) { const b = el("button", "btn", "Coba lagi"); b.style.marginTop = "14px"; b.onclick = retry; d.appendChild(b); } return d;
 }
 export function skel(n, w, h) { const r = el("div", "rail"); for (let i = 0; i < n; i++) { const s = el("div", "sk"); s.style.cssText = "width:" + w + "px;height:" + h + "px;flex:none"; r.appendChild(s); } return r; }
+
+export function sectionHead(t, s) { const h = el("div", "sh"), l = el("div"); l.append(el("h3", "", t), el("p", "", s)); h.appendChild(l); return h; }

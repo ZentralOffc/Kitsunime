@@ -37,9 +37,15 @@ export async function playEpisode(det, ep) {
   const dt = el("button", "btn g sm", "Detail ›"); dt.onclick = back;
   tt.append(el("h2", "ptt", "Episode " + ep.num + " · " + det.title), el("div", "muted", [det.type, det.season, "Sub Indo"].filter(Boolean).join(" · ") + (det.rating ? "  ★ " + det.rating : "")));
   row.append(tt, sv, dt); const qr = el("div", "seg"); qr.hidden = true;
+  const tools = el("div", "ptools"); let speed = +LS.get("kn_speed", 1) || 1;
+  const vid = () => box.querySelector("video");
+  const skip = n => { const v = vid(); if (v) v.currentTime = Math.max(0, Math.min((v.duration || 1e9) - 1, v.currentTime + n)); };
+  const tb = (txt, label, fn) => { const b = el("button", "", txt); b.setAttribute("aria-label", label); b.onclick = fn; tools.appendChild(b); return b; };
+  tb("−10 dtk", "Mundur 10 detik", () => skip(-10)); tb("+10 dtk", "Maju 10 detik", () => skip(10)); tb("+85 dtk", "Lewati intro 85 detik", () => skip(85));
+  const spd = tb(speed + "x", "Kecepatan putar", () => { const L = [1, 1.25, 1.5, 2, 0.75]; speed = L[(L.indexOf(speed) + 1) % L.length]; spd.textContent = speed + "x"; LS.set("kn_speed", speed); const v = vid(); if (v) v.playbackRate = speed; });
   const sh = el("div", "sh"), sl = el("div"); sl.append(el("h3", "", "Daftar Episode"), el("p", "", det.episodes.length + " episode · Sub Indo")); sh.appendChild(sl);
   const list = el("div", "list"); det.episodes.forEach((e, i) => list.appendChild(epRow(det, e, i === 0, e.id === ep.id)));
-  bd.append(row, qr, sh, list); v.append(box, bd); window.scrollTo(0, 0);
+  bd.append(row, tools, qr, sh, list); v.append(box, bd); window.scrollTo(0, 0);
   const saved = LS.get("kn_hist", {})[det.id], resume = saved && saved.ep.id === ep.id && unfinished(saved) ? saved.pos : 0;
   let opts = [], idx = 0, last = 0;
   const errs = []; let dbgPre = null;
@@ -57,8 +63,8 @@ export async function playEpisode(det, ep) {
     idx = i; const s = opts[i].src, u = viaWorker(s.url); stopPlayer(); box.querySelectorAll(".pvl").forEach(x => x.remove());
     [...qr.children].forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
     if (s.kind === "embed") { const f = el("iframe"); f.src = s.url; f.allowFullscreen = true; f.allow = "autoplay; fullscreen; picture-in-picture"; f.referrerPolicy = "no-referrer"; box.prepend(f); return; }
-    const vd = el("video"); vd.controls = true; vd.playsInline = true; vd.autoplay = true; vd.preload = "metadata";
-    vd.addEventListener("loadedmetadata", () => { const p = at != null ? at : resume; if (p > 5 && p < vd.duration - 20) vd.currentTime = p; });
+    const vd = el("video"); vd.controls = true; vd.playsInline = true; vd.autoplay = true; vd.preload = "metadata"; vd.defaultPlaybackRate = speed; vd.playbackRate = speed;
+    vd.addEventListener("loadedmetadata", () => { vd.playbackRate = speed; const p = at != null ? at : resume; if (p > 5 && p < vd.duration - 20) vd.currentTime = p; });
     vd.addEventListener("timeupdate", () => { if (Date.now() - last > 5000 && vd.duration) { last = Date.now(); saveProgress(det, ep, vd.currentTime, vd.duration); } });
     vd.addEventListener("ended", () => { if (vd.duration) saveProgress(det, ep, vd.duration, vd.duration); const n = det.episodes[det.episodes.indexOf(ep) - 1]; if (n) playEpisode(det, n); });
     vd.addEventListener("error", () => {

@@ -18,6 +18,7 @@ src/player.js       pemutar episode
 src/profile.js      halaman profil
 src/lists.js        daftar berhalaman (Movie, Cari, Lihat semua)
 src/home.js         banner dan bagian beranda
+src/movie.js        halaman Movie
 src/jadwal.js       halaman jadwal
 src/app.js          navigasi dan inisialisasi
 public/img/         maskot dan logo

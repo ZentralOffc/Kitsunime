@@ -2,7 +2,6 @@ import { $, PLAY } from "./config.js";
 import { api, card, el, genres, num, posterBox, stateBox } from "./util.js";
 import { ICON_BACK, LS, isSaved, pad2, toggleSave } from "./store.js";
 import { playEpisode } from "./player.js";
-import { movie } from "./lists.js";
 import { back, open } from "./app.js";
 
 /* detail anime */

@@ -1,7 +1,8 @@
 import { $ } from "./config.js";
 import { stopPlayer } from "./player.js";
 import { renderProfil } from "./profile.js";
-import { cari, movie } from "./lists.js";
+import { cari } from "./lists.js";
+import { loadMovie } from "./movie.js";
 import { loadHome } from "./home.js";
 import { buildDays, loadJadwal } from "./jadwal.js";
 
@@ -19,7 +20,7 @@ export function go(v) {
   cur = v; VIEWS.forEach(n => $("#v-" + n).hidden = n !== v);
   $("#top").hidden = v === "detail" || v === "play"; $(".dock").hidden = v === "play";
   document.querySelectorAll(".dock .pill button, .dock .round").forEach(b => b.dataset.go === v ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
-  if (v === "movie" && !movieOn) { movieOn = true; movie.start("/anime/movies"); }
+  if (v === "movie" && !movieOn) { movieOn = true; loadMovie(true); }
   if (v === "jadwal" && !jadwalOn) { jadwalOn = true; buildDays(); loadJadwal(); }
   if (v === "profil") renderProfil();
   if (v === "cari") $("#q").focus();
