@@ -165,4 +165,4 @@ footer{text-align:center;color:var(--mist);font-size:12px;margin-top:36px}
 html,body{overflow-x:hidden}
 
 .grid>*{min-width:0}.grid .card{width:100%}
-.poster{width:100%}
+.dtop .dp{width:128px;flex:none}
